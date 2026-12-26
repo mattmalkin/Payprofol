@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anesthesia CPT &amp; Base Units Lookup</title>
+
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <!-- JSZip & SheetJS (xlsx) for optional CMS ZIP/Excel/CSV verification & merge -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .drawer-enter {
+      transform: translateX(100%);
+    }
+    .drawer-open {
+      transform: translateX(0);
+    }
+    @media (max-width: 767px) {
+      .drawer-enter {
+        transform: translateY(100%);
+      }
+      .drawer-open {
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Baked-in state container (populated automatically on Export Offline HTML) -->
+  <script id="baked-state" type="application/json">null</script>
+
+  <!-- Top Header -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Verification Badge -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+            Anesthesia CPT &amp; Base Units
+          </h1>
+          <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span id="status-badge" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70">
+              <span id="status-dot" class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
+              <span id="status-text">Built-in CMS CY2022–2027</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-open-import" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 px-3 py-2 text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="h-4 w-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import CMS File</span>
+        </button>
+
+        <button id="btn-quickref" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 px-3 py-2 text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="h-4 w-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="hidden sm:inline">Modifiers</span>
+        </button>
+
+        <button id="btn-export" type="button" title="Download a standalone offline HTML file with your dataset, favorites, and notes baked in" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white px-3 py-2 text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden sm:inline">Export Offline HTML</span>
+          <span class="sm:hidden">Export</span>
+        </button>
+
+        <button id="btn-theme" type="button" aria-label="Toggle Dark Mode" class="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 p-2 shadow-sm transition cursor-pointer">
+          <svg class="h-4 w-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="h-4 w-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Search & Filter Bar -->
+  <div class="sticky top-0 z-30 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 pt-3.5 pb-2.5 space-y-3">
+      <!-- Search & Sort Row -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            id="search-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search CPT (01402), procedure, alias (TKA, ERCP, CABG, cataract, C-section), or units..."
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-20 py-2.5 text-sm sm:text-base text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
+          />
+          <div class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-2.5">
+            <button id="btn-clear-search" type="button" class="hidden rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" aria-label="Clear search">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <kbd class="hidden sm:inline-flex items-center rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">/</kbd>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="sort-select" class="sr-only">Sort by</label>
+          <select id="sort-select" class="w-full sm:w-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer">
+            <option value="code-asc">Sort: CPT Code</option>
+            <option value="units-desc">Sort: Base Units (High → Low)</option>
+            <option value="units-asc">Sort: Base Units (Low → High)</option>
+            <option value="region">Sort: Region</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Horizontal Scrollable Anatomical Region Pills -->
+      <div id="region-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Anatomical Regions">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-4">
+    <div class="flex items-center justify-between mb-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <span id="results-summary">Loading codes...</span>
+      <span class="hidden sm:inline text-xs">Click any row to expand Unit &amp; Payment Calculator · Click code to copy</span>
+    </div>
+
+    <!-- Results List -->
+    <div id="results-list" class="space-y-2">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-12 text-center">
+      <svg class="mx-auto h-10 w-10 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+      </svg>
+      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">No matching anesthesia codes</h3>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Try a different keyword, clinical alias, or select "All" regions.</p>
+      <button id="btn-reset-filters" type="button" class="mt-4 rounded-xl bg-indigo-600 text-white px-4 py-2 text-xs font-medium hover:bg-indigo-700 transition cursor-pointer">
+        Reset Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Import CMS File Modal -->
+  <div id="import-modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">Import &amp; Verify CMS File</h2>
+        <button id="btn-close-import" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" aria-label="Close modal">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          All active <span class="font-mono font-semibold">00100–01999</span> descriptions and CMS base units are already built in. You can optionally drop an official CMS file below to verify/update values:
+        </p>
+        <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 list-disc pl-4">
+          <li><strong>CMS Base Units File</strong> (<span class="font-mono">CY_2022_Anesthesia_Base_Units_110921.zip</span>, <span class="font-mono">.xlsx</span>, <span class="font-mono">.csv</span>, <span class="font-mono">.txt</span>): Verifies &amp; updates official base units while <strong>preserving all built-in clinical descriptions</strong>.</li>
+          <li><strong>CMS PFS RVU File</strong> (<span class="font-mono">PPRRVU*.xlsx/.csv</span>): Optionally overlays official CMS short descriptions.</li>
+        </ul>
+
+        <!-- Dropzone -->
+        <div id="modal-dropzone" class="rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50 dark:bg-slate-800/50 p-8 text-center transition cursor-pointer">
+          <svg class="mx-auto h-9 w-9 text-indigo-500 mb-2.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">Click to select or drag &amp; drop CMS file</p>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Supports .zip, .xlsx, .xls, .csv, or .txt</p>
+          <input id="file-input" type="file" accept=".zip,.xlsx,.xls,.csv,.txt" class="hidden" />
+        </div>
+
+        <div id="import-status-msg" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Reference Slide-Over Drawer -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-[2px] transition-opacity"></div>
+  <aside
+    id="ref-drawer"
+    class="fixed inset-x-0 bottom-0 md:inset-y-0 md:left-auto md:right-0 z-50 w-full md:w-[440px] max-h-[88vh] md:max-h-full bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-none shadow-2xl flex flex-col transition-transform duration-200 ease-out drawer-enter hidden"
+    aria-hidden="true"
+  >
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <h2 class="text-base font-bold text-slate-900 dark:text-white">Anesthesia Quick Reference</h2>
+      <button id="btn-close-drawer" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer" aria-label="Close reference">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+      <!-- Payment & Informational Modifiers -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Anesthesia Modifiers</h3>
+        <div class="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden text-xs">
+          <div class="flex items-start gap-3 p-2.5 bg-white dark:bg-slate-900">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">AA</span>
+            <span class="text-slate-700 dark:text-slate-300">Anesthesia services personally performed by anesthesiologist</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-slate-50/70 dark:bg-slate-800/30">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">QK</span>
+            <span class="text-slate-700 dark:text-slate-300">Medical direction of 2, 3, or 4 concurrent anesthesia procedures</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-white dark:bg-slate-900">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">QY</span>
+            <span class="text-slate-700 dark:text-slate-300">Medical direction of one CRNA / AA by an anesthesiologist</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-slate-50/70 dark:bg-slate-800/30">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">QX</span>
+            <span class="text-slate-700 dark:text-slate-300">CRNA / AA service with medical direction by a physician</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-white dark:bg-slate-900">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">QZ</span>
+            <span class="text-slate-700 dark:text-slate-300">CRNA service without medical direction by a physician</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-slate-50/70 dark:bg-slate-800/30">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">AD</span>
+            <span class="text-slate-700 dark:text-slate-300">Medical supervision by a physician (&gt;4 concurrent procedures)</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-white dark:bg-slate-900">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">QS</span>
+            <span class="text-slate-700 dark:text-slate-300">Monitored Anesthesia Care (MAC) service</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-slate-50/70 dark:bg-slate-800/30">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">GC</span>
+            <span class="text-slate-700 dark:text-slate-300">Service performed in part by a resident under teaching physician direction</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-white dark:bg-slate-900">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">G8</span>
+            <span class="text-slate-700 dark:text-slate-300">MAC for deep complex, complicated, or markedly invasive surgical procedure</span>
+          </div>
+          <div class="flex items-start gap-3 p-2.5 bg-slate-50/70 dark:bg-slate-800/30">
+            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 w-7 shrink-0">G9</span>
+            <span class="text-slate-700 dark:text-slate-300">MAC for patient who has history of severe cardiopulmonary condition</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 text-sm font-medium shadow-xl">
+    <span id="toast-text">Copied</span>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. REGION DEFINITIONS
+      // =========================================================================
+      const REGIONS = [
+        { id: 'all', label: 'All' },
+        { id: 'favorites', label: '★ Favorites' },
+        { id: 'head', label: 'Head' },
+        { id: 'neck', label: 'Neck' },
+        { id: 'thorax', label: 'Thorax' },
+        { id: 'intrathoracic', label: 'Intrathoracic' },
+        { id: 'spine', label: 'Spine' },
+        { id: 'upper-abd', label: 'Upper Abdomen' },
+        { id: 'lower-abd', label: 'Lower Abdomen' },
+        { id: 'perineum', label: 'Perineum' },
+        { id: 'pelvis-hip', label: 'Pelvis/Hip' },
+        { id: 'knee', label: 'Knee' },
+        { id: 'lower-leg', label: 'Lower Leg/Foot' },
+        { id: 'upper-ext', label: 'Shoulder/Arm/Hand' },
+        { id: 'radiology', label: 'Radiology/IR' },
+        { id: 'ob', label: 'OB' },
+        { id: 'burns-other', label: 'Burns/Other' }
+      ];
+
+      const REGION_MAP = Object.fromEntries(REGIONS.map(r => [r.id, r.label]));
+
+      function inferRegionFromCode(codeStr) {
+        const n = parseInt(codeStr, 10);
+        if (n >= 100 && n <= 222) return 'head';
+        if (n >= 300 && n <= 352) return 'neck';
+        if (n >= 400 && n <= 474) return 'thorax';
+        if (n >= 500 && n <= 580) return 'intrathoracic';
+        if (n >= 600 && n <= 670) return 'spine';
+        if (n >= 700 && n <= 797) return 'upper-abd';
+        if (n >= 800 && n <= 882) return 'lower-abd';
+        if (n >= 902 && n <= 952) return 'perineum';
+        if (n >= 1112 && n <= 1274) return 'pelvis-hip';
+        if (n >= 1320 && n <= 1444) return 'knee';
+        if (n >= 1462 && n <= 1522) return 'lower-leg';
+        if (n >= 1610 && n <= 1860) return 'upper-ext';
+        if (n >= 1916 && n <= 1942) return 'radiology';
+        if (n >= 1958 && n <= 1969) return 'ob';
+        return 'burns-other';
+      }
+
+      // =========================================================================
+      // 2. COMPLETE BUILT-IN ANESTHESIA CPT DATASET (00100–01999)
+      // Format: [code, baseUnits, regionId, plainEnglishDescription, clinicalAliases]
+      // =========================================================================
+      const BUILTIN_TUPLES = [
+        // --- HEAD (00100–00222) ---
+        ['00100', 5, 'head', 'Salivary gland procedures, including biopsy', 'parotidectomy submandibular sialadenectomy'],
+        ['00102', 6, 'head', 'Plastic repair of cleft lip', 'cheiloplasty pediatric'],
+        ['00103', 5, 'head', 'Reconstructive procedures of eyelid (eg, blepharoplasty, ptosis surgery)', 'blepharoplasty ptosis oculoplastic'],
+        ['00104', 4, 'head', 'Electroconvulsive therapy (ECT)', 'ECT shock therapy psychiatry'],
+        ['00120', 5, 'head', 'External, middle, and inner ear procedures including biopsy; NOS', 'tympanoplasty mastoidectomy ear tubes BMT myringotomy cochlear'],
+        ['00124', 4, 'head', 'Ear procedures; otoscopy', 'otoscopy exam under anesthesia EUA'],
+        ['00126', 4, 'head', 'Ear procedures; tympanotomy', 'myringotomy ear tubes BMT tympanostomy'],
+        ['00140', 5, 'head', 'Eye procedures; NOS', 'ophthalmology strabismus glaucoma enucleation'],
+        ['00142', 4, 'head', 'Eye procedures; lens surgery', 'cataract phacoemulsification IOL lens extraction'],
+        ['00144', 6, 'head', 'Eye procedures; corneal transplant', 'keratoplasty PKP DSAEK DMEK cornea'],
+        ['00145', 6, 'head', 'Eye procedures; vitreoretinal surgery', 'vitrectomy PPV retinal detachment scleral buckle'],
+        ['00147', 4, 'head', 'Eye procedures; iridectomy', 'iridectomy glaucoma'],
+        ['00148', 4, 'head', 'Eye procedures; ophthalmoscopy', 'EUA eye exam'],
+        ['00160', 5, 'head', 'Nose and accessory sinuses; NOS', 'FESS sinus septoplasty rhinoplasty turbinate'],
+        ['00162', 7, 'head', 'Nose and accessory sinuses; radical surgery', 'maxillectomy radical sinus skull base'],
+        ['00164', 4, 'head', 'Nose and accessory sinuses; biopsy, soft tissue', 'nasal biopsy'],
+        ['00170', 5, 'head', 'Intraoral procedures including biopsy; NOS', 'tonsillectomy adenoidectomy T&A dental extraction UPPP'],
+        ['00172', 6, 'head', 'Intraoral procedures; repair of cleft palate', 'palatoplasty cleft palate'],
+        ['00174', 6, 'head', 'Intraoral procedures; excision of retropharyngeal tumor', 'retropharyngeal mass'],
+        ['00176', 7, 'head', 'Intraoral procedures; radical surgery', 'glossectomy mandibulectomy commando'],
+        ['00190', 5, 'head', 'Facial bones or skull; NOS', 'ORIF mandible zygoma LeFort orbital floor'],
+        ['00192', 7, 'head', 'Facial bones or skull; radical surgery (including prognathism)', 'orthognathic LeFort osteotomy'],
+        ['00210', 11, 'head', 'Intracranial procedures; NOS', 'craniotomy brain tumor craniectomy subdural hematoma'],
+        ['00211', 10, 'head', 'Craniotomy or craniectomy for evacuation of hematoma', 'SDH EDH subdural epidural hematoma'],
+        ['00212', 5, 'head', 'Intracranial procedures; subdural taps', 'subdural tap'],
+        ['00214', 9, 'head', 'Intracranial procedures; burr holes, including ventriculography', 'burr hole EVD ventriculostomy'],
+        ['00215', 9, 'head', 'Cranioplasty or elevation of depressed skull fracture (extradural)', 'cranioplasty skull fracture'],
+        ['00216', 15, 'head', 'Intracranial vascular procedures', 'cerebral aneurysm clipping AVM craniotomy'],
+        ['00218', 13, 'head', 'Intracranial procedures in sitting position', 'sitting craniotomy posterior fossa'],
+        ['00220', 10, 'head', 'Cerebrospinal fluid shunting procedures', 'VP shunt ventriculoperitoneal shunt revision'],
+        ['00222', 6, 'head', 'Electrocoagulation of intracranial nerve', 'trigeminal neuralgia rhizotomy'],
+
+        // --- NECK (00300–00352) ---
+        ['00300', 5, 'neck', 'Integumentary system, muscles, and nerves of head, neck, and posterior trunk; NOS', 'neck mass lipoma lymph node biopsy'],
+        ['00320', 6, 'neck', 'Esophagus, thyroid, larynx, trachea, and lymphatic system of neck; NOS (age >1 yr)', 'thyroidectomy parathyroidectomy tracheostomy neck dissection laryngectomy'],
+        ['00322', 3, 'neck', 'Needle biopsy of thyroid', 'thyroid FNA biopsy'],
+        ['00326', 8, 'neck', 'Procedures on larynx and trachea in children younger than 1 year of age', 'pediatric airway bronchoscopy infant'],
+        ['00350', 10, 'neck', 'Major vessels of neck; NOS', 'carotid endarterectomy CEA carotid body tumor'],
+        ['00352', 5, 'neck', 'Major vessels of neck; simple ligation', 'vessel ligation neck'],
+
+        // --- THORAX / CHEST WALL & SHOULDER GIRDLE (00400–00474) ---
+        ['00400', 3, 'thorax', 'Integumentary system on extremities, anterior trunk, and perineum; NOS', 'breast biopsy lumpectomy port-a-cath pacemaker generator change'],
+        ['00402', 5, 'thorax', 'Reconstructive procedures on breast (eg, reduction or augmentation, muscle flaps)', 'breast augmentation reduction TRAM DIEP flap'],
+        ['00404', 5, 'thorax', 'Radical or modified radical procedures on breast', 'mastectomy MRM'],
+        ['00406', 13, 'thorax', 'Radical or modified radical procedures on breast with internal mammary node dissection', 'radical mastectomy internal mammary'],
+        ['00410', 4, 'thorax', 'Electrical conversion of arrhythmias', 'cardioversion DCCV Afib'],
+        ['00450', 5, 'thorax', 'Procedures on clavicle and scapula; NOS', 'clavicle ORIF scapula'],
+        ['00454', 3, 'thorax', 'Biopsy of clavicle', 'clavicle biopsy'],
+        ['00470', 6, 'thorax', 'Partial rib resection; NOS', 'first rib resection thoracic outlet'],
+        ['00472', 10, 'thorax', 'Partial rib resection; thoracoplasty (any type)', 'thoracoplasty'],
+        ['00474', 13, 'thorax', 'Partial rib resection; radical procedures (eg, pectus excavatum)', 'Nuss procedure Ravitch pectus excavatum'],
+
+        // --- INTRATHORACIC (00500–00580) ---
+        ['00500', 15, 'intrathoracic', 'All procedures on esophagus (intrathoracic)', 'esophagectomy Ivor Lewis'],
+        ['00520', 6, 'intrathoracic', 'Closed chest procedures (including bronchoscopy, diagnostic thoracoscopy); NOS', 'bronchoscopy EBUS chest tube VATS diagnostic'],
+        ['00522', 4, 'intrathoracic', 'Needle biopsy of pleura', 'pleural biopsy'],
+        ['00524', 4, 'intrathoracic', 'Pneumocentesis', 'thoracentesis'],
+        ['00528', 8, 'intrathoracic', 'Mediastinoscopy and diagnostic thoracoscopy not utilizing 1-lung ventilation', 'mediastinoscopy VATS two-lung'],
+        ['00529', 11, 'intrathoracic', 'Mediastinoscopy and diagnostic thoracoscopy utilizing 1-lung ventilation', 'VATS OLV one-lung ventilation'],
+        ['00530', 4, 'intrathoracic', 'Permanent transvenous pacemaker insertion', 'pacemaker PPM'],
+        ['00532', 4, 'intrathoracic', 'Access to central venous circulation', 'central line port-a-cath tunneled catheter'],
+        ['00534', 7, 'intrathoracic', 'Transvenous insertion or replacement of pacing cardioverter-defibrillator', 'ICD AICD defibrillator'],
+        ['00537', 7, 'intrathoracic', 'Cardiac electrophysiologic procedures including radiofrequency ablation', 'EP study Afib ablation SVT cryoablation Watchman'],
+        ['00539', 18, 'intrathoracic', 'Tracheobronchial reconstruction', 'tracheal resection carinal'],
+        ['00540', 12, 'intrathoracic', 'Thoracotomy procedures involving lungs, pleura, diaphragm, and mediastinum; NOS', 'thoracotomy lobectomy VATS wedge resection'],
+        ['00541', 15, 'intrathoracic', 'Thoracotomy procedures utilizing 1-lung ventilation', 'lobectomy pneumonectomy VATS OLV one-lung'],
+        ['00542', 15, 'intrathoracic', 'Decortication', 'decortication empyema'],
+        ['00546', 15, 'intrathoracic', 'Pulmonary resection with thoracoplasty', 'lung resection thoracoplasty'],
+        ['00548', 17, 'intrathoracic', 'Intrathoracic procedures on trachea and bronchi', 'bronchoplasty sleeve resection'],
+        ['00550', 10, 'intrathoracic', 'Sternal debridement', 'sternal wound debridement'],
+        ['00560', 15, 'intrathoracic', 'Procedures on heart, pericardial sac, and great vessels of chest; without pump oxygenator', 'pericardial window off-pump TAVR'],
+        ['00561', 25, 'intrathoracic', 'Heart/great vessel procedures with pump oxygenator; younger than 1 year of age', 'pediatric cardiac CPB congenital'],
+        ['00562', 20, 'intrathoracic', 'Heart/great vessel procedures with pump oxygenator; age 1 year or older, all non-CABG or re-op >1 mo', 'AVR MVR valve replacement aortic root CPB redo'],
+        ['00563', 25, 'intrathoracic', 'Heart/great vessel procedures with pump oxygenator with hypothermic circulatory arrest', 'DHCA aortic arch dissection'],
+        ['00566', 25, 'intrathoracic', 'Direct coronary artery bypass grafting without pump oxygenator', 'OPCAB off-pump CABG'],
+        ['00567', 18, 'intrathoracic', 'Direct coronary artery bypass grafting with pump oxygenator', 'CABG coronary bypass CPB'],
+        ['00580', 20, 'intrathoracic', 'Heart transplant or heart/lung transplant', 'heart transplant lung transplant'],
+
+        // --- SPINE & SPINAL CORD (00600–00670) ---
+        ['00600', 10, 'spine', 'Procedures on cervical spine and cord; NOS', 'ACDF cervical laminectomy fusion'],
+        ['00604', 13, 'spine', 'Procedures on cervical spine and cord in sitting position', 'sitting cervical spine'],
+        ['00620', 10, 'spine', 'Procedures on thoracic spine and cord; NOS', 'thoracic laminectomy discectomy'],
+        ['00625', 13, 'spine', 'Procedures on thoracic spine and cord via anterior transthoracic approach; without 1-lung ventilation', 'anterior thoracic spine'],
+        ['00626', 15, 'spine', 'Procedures on thoracic spine and cord via anterior transthoracic approach; utilizing 1-lung ventilation', 'anterior thoracic spine OLV'],
+        ['00630', 8, 'spine', 'Procedures in lumbar region; NOS', 'lumbar laminectomy microdiscectomy TLIF ALIF'],
+        ['00632', 7, 'spine', 'Lumbar sympathectomy', 'lumbar sympathectomy'],
+        ['00635', 4, 'spine', 'Diagnostic or therapeutic lumbar puncture', 'LP lumbar puncture spinal tap'],
+        ['00640', 3, 'spine', 'Manipulation of spine or closed procedures on cervical, thoracic, or lumbar spine', 'kyphoplasty vertebroplasty manipulation'],
+        ['00670', 13, 'spine', 'Extensive spine and spinal cord procedures (eg, spinal instrumentation or vascular)', 'scoliosis multilevel fusion instrumentation rods'],
+
+        // --- UPPER ABDOMEN (00700–00797) ---
+        ['00700', 4, 'upper-abd', 'Procedures on upper anterior abdominal wall; NOS', 'epigastric mass abdominal wall'],
+        ['00702', 4, 'upper-abd', 'Percutaneous liver biopsy', 'liver biopsy'],
+        ['00730', 5, 'upper-abd', 'Procedures on upper posterior abdominal wall', 'posterior abdominal wall'],
+        ['00731', 5, 'upper-abd', 'Upper GI endoscopic procedures, proximal to duodenum; NOS', 'EGD upper endoscopy PEG tube'],
+        ['00732', 6, 'upper-abd', 'Endoscopic retrograde cholangiopancreatography (ERCP)', 'ERCP biliary stent EUS'],
+        ['00750', 4, 'upper-abd', 'Hernia repairs in upper abdomen; NOS', 'ventral umbilical incisional hernia'],
+        ['00752', 6, 'upper-abd', 'Lumbar and ventral (incisional) hernias and/or wound dehiscence', 'ventral incisional hernia dehiscence'],
+        ['00754', 7, 'upper-abd', 'Omphalocele', 'omphalocele pediatric'],
+        ['00756', 7, 'upper-abd', 'Transabdominal repair of diaphragmatic hernia', 'hiatal hernia Nissen fundoplication'],
+        ['00770', 15, 'upper-abd', 'All procedures on major abdominal blood vessels', 'AAA open aortic aneurysm IVC'],
+        ['00790', 7, 'upper-abd', 'Intraperitoneal procedures in upper abdomen including laparoscopy; NOS', 'lap chole cholecystectomy splenectomy gastrectomy Nissen'],
+        ['00792', 13, 'upper-abd', 'Partial hepatectomy or management of liver hemorrhage (excluding liver biopsy)', 'liver resection hepatectomy'],
+        ['00794', 8, 'upper-abd', 'Pancreatectomy, partial or total (eg, Whipple procedure)', 'Whipple pancreatectomy'],
+        ['00796', 30, 'upper-abd', 'Liver transplant (recipient)', 'liver transplant OLT'],
+        ['00797', 11, 'upper-abd', 'Gastric restrictive procedure for morbid obesity', 'bariatric sleeve gastrectomy Roux-en-Y gastric bypass'],
+
+        // --- LOWER ABDOMEN (00800–00882) ---
+        ['00800', 4, 'lower-abd', 'Procedures on lower anterior abdominal wall; NOS', 'abdominoplasty panniculectomy'],
+        ['00802', 5, 'lower-abd', 'Panniculectomy', 'panniculectomy tummy tuck'],
+        ['00811', 4, 'lower-abd', 'Lower intestinal endoscopic procedures, distal to duodenum; NOS', 'colonoscopy diagnostic polypectomy'],
+        ['00812', 3, 'lower-abd', 'Lower intestinal endoscopic procedures; screening colonoscopy', 'screening colonoscopy'],
+        ['00813', 5, 'lower-abd', 'Combined upper and lower GI endoscopic procedures', 'EGD colonoscopy combo bidirectional'],
+        ['00820', 5, 'lower-abd', 'Procedures on lower posterior abdominal wall', 'posterior lower abdomen'],
+        ['00830', 4, 'lower-abd', 'Hernia repairs in lower abdomen; NOS', 'inguinal hernia femoral hernia'],
+        ['00832', 6, 'lower-abd', 'Ventral and incisional hernias (lower abdomen)', 'incisional hernia'],
+        ['00834', 5, 'lower-abd', 'Hernia repairs in lower abdomen not otherwise specified, infants <1 yr', 'pediatric inguinal hernia'],
+        ['00836', 6, 'lower-abd', 'Hernia repairs in lower abdomen, infants <37 weeks gestational age at birth and <50 weeks PCA', 'premature infant hernia'],
+        ['00840', 6, 'lower-abd', 'Intraperitoneal procedures in lower abdomen including laparoscopy; NOS', 'appendectomy lap appy colectomy hysterectomy TAH'],
+        ['00842', 4, 'lower-abd', 'Amniocentesis', 'amniocentesis'],
+        ['00844', 7, 'lower-abd', 'Abdominoperineal resection', 'APR rectal cancer'],
+        ['00846', 8, 'lower-abd', 'Radical hysterectomy', 'radical hysterectomy Wertheim'],
+        ['00848', 8, 'lower-abd', 'Pelvic exenteration', 'pelvic exenteration'],
+        ['00851', 6, 'lower-abd', 'Tubal ligation/transection', 'BTL tubal ligation'],
+        ['00860', 6, 'lower-abd', 'Extraperitoneal procedures in lower abdomen, including urinary tract; NOS', 'nephrectomy cystectomy prostatectomy robotic RALP'],
+        ['00862', 7, 'lower-abd', 'Renal procedures, including upper one-third of ureter, or donor nephrectomy', 'nephrectomy donor nephrectomy pyeloplasty'],
+        ['00864', 8, 'lower-abd', 'Total cystectomy', 'radical cystectomy ileal conduit'],
+        ['00865', 7, 'lower-abd', 'Radical prostatectomy (suprapubic, retropubic)', 'prostatectomy RRP'],
+        ['00866', 10, 'lower-abd', 'Adrenalectomy', 'adrenalectomy pheochromocytoma'],
+        ['00868', 10, 'lower-abd', 'Renal transplant (recipient)', 'kidney transplant'],
+        ['00870', 5, 'lower-abd', 'Cystolithotomy', 'bladder stone'],
+        ['00872', 7, 'lower-abd', 'Lithotripsy, extracorporeal shock wave; with water bath', 'ESWL lithotripsy'],
+        ['00873', 5, 'lower-abd', 'Lithotripsy, extracorporeal shock wave; without water bath', 'ESWL kidney stone'],
+        ['00880', 15, 'lower-abd', 'Procedures on major lower abdominal vessels; NOS', 'aortobifemoral iliac aneurysm EVAR'],
+        ['00882', 10, 'lower-abd', 'Inferior vena cava ligation', 'IVC filter ligation'],
+
+        // --- PERINEUM (00902–00952) ---
+        ['00902', 5, 'perineum', 'Anorectal procedure', 'hemorrhoidectomy fissure fistula perirectal abscess'],
+        ['00904', 7, 'perineum', 'Radical perineal procedure', 'radical perineal prostatectomy'],
+        ['00906', 4, 'perineum', 'Vulvectomy', 'vulvectomy'],
+        ['00908', 6, 'perineum', 'Perineal prostatectomy', 'perineal prostatectomy'],
+        ['00910', 3, 'perineum', 'Transurethral procedures (including urethrocystoscopy); NOS', 'cystoscopy ureteroscopy stent lithotripsy'],
+        ['00912', 5, 'perineum', 'Transurethral resection of bladder tumor(s)', 'TURBT bladder tumor'],
+        ['00914', 5, 'perineum', 'Transurethral resection of prostate', 'TURP HoLEP GreenLight'],
+        ['00916', 5, 'perineum', 'Post-transurethral resection bleeding', 'clot evacuation post-TURP'],
+        ['00918', 5, 'perineum', 'Transurethral procedure with fragmentation, manipulation, and/or removal of ureteral calculus', 'ureteroscopy URS laser lithotripsy kidney stone'],
+        ['00920', 3, 'perineum', 'Procedures on male genitalia (including open urethral); NOS', 'circumcision hydrocelectomy orchiectomy varicocele'],
+        ['00921', 3, 'perineum', 'Vasectomy, unilateral or bilateral', 'vasectomy'],
+        ['00922', 6, 'perineum', 'Seminal vesicles', 'seminal vesicle'],
+        ['00924', 4, 'perineum', 'Undescended testis, unilateral or bilateral', 'orchiopexy pediatric'],
+        ['00926', 4, 'perineum', 'Radical orchiectomy, inguinal', 'radical orchiectomy'],
+        ['00928', 6, 'perineum', 'Radical orchiectomy, abdominal', 'abdominal orchiectomy'],
+        ['00930', 4, 'perineum', 'Orchiopexy, unilateral or bilateral', 'orchiopexy'],
+        ['00932', 4, 'perineum', 'Complete amputation of penis', 'penectomy'],
+        ['00934', 6, 'perineum', 'Radical amputation of penis with bilateral inguinal lymphadenectomy', 'radical penectomy'],
+        ['00936', 8, 'perineum', 'Radical amputation of penis with bilateral inguinal and iliac lymphadenectomy', 'radical penectomy iliac'],
+        ['00938', 4, 'perineum', 'Insertion of penile prosthesis (perineal approach)', 'IPP penile implant'],
+        ['00940', 3, 'perineum', 'Vaginal procedures (including biopsy of labia, vagina, cervix, or endometrium); NOS', 'D&C LEEP Bartholin cyst cerclage sling'],
+        ['00942', 4, 'perineum', 'Colpotomy, vaginectomy, colporrhaphy, and open urethral procedures', 'anterior posterior repair A&P prolapse'],
+        ['00944', 6, 'perineum', 'Vaginal hysterectomy', 'TVH vaginal hysterectomy'],
+        ['00948', 4, 'perineum', 'Cervical cerclage', 'cerclage Shirodkar McDonald'],
+        ['00950', 5, 'perineum', 'Culdocentesis', 'culdocentesis'],
+        ['00952', 4, 'perineum', 'Hysteroscopy and/or hysterosalpingography', 'hysteroscopy D&C ablation'],
+
+        // --- PELVIS & UPPER LEG / HIP (01112–01274) ---
+        ['01112', 5, 'pelvis-hip', 'Bone marrow aspiration and/or biopsy, anterior or posterior iliac crest', 'bone marrow biopsy BMBx'],
+        ['01120', 6, 'pelvis-hip', 'Procedures on bony pelvis', 'pelvic fracture ORIF sacrum'],
+        ['01130', 3, 'pelvis-hip', 'Body cast application or revision', 'spica cast'],
+        ['01140', 15, 'pelvis-hip', 'Interpelviabdominal (hindquarter) amputation', 'hemipelvectomy'],
+        ['01150', 10, 'pelvis-hip', 'Radical procedures for tumor of pelvis, except hindquarter amputation', 'pelvic tumor resection'],
+        ['01160', 4, 'pelvis-hip', 'Closed procedures involving symphysis pubis or sacroiliac joint', 'SI joint closed'],
+        ['01170', 8, 'pelvis-hip', 'Open procedures involving symphysis pubis or sacroiliac joint', 'SI joint fusion symphysis ORIF'],
+        ['01173', 12, 'pelvis-hip', 'Open repair of fracture disruption of pelvis or column fracture involving acetabulum', 'acetabular fracture ORIF'],
+        ['01200', 4, 'pelvis-hip', 'All closed procedures involving hip joint', 'closed reduction hip dislocation'],
+        ['01202', 4, 'pelvis-hip', 'Arthroscopic procedures of hip joint', 'hip arthroscopy labral repair'],
+        ['01210', 6, 'pelvis-hip', 'Open procedures involving hip joint; NOS', 'hip ORIF hemiarthroplasty DHS cephalomedullary nail'],
+        ['01212', 10, 'pelvis-hip', 'Hip disarticulation', 'hip disarticulation'],
+        ['01214', 8, 'pelvis-hip', 'Total hip arthroplasty', 'THA total hip replacement'],
+        ['01215', 10, 'pelvis-hip', 'Revision of total hip arthroplasty', 'revision THA'],
+        ['01220', 4, 'pelvis-hip', 'All closed procedures involving upper two-thirds of femur', 'closed femur'],
+        ['01230', 6, 'pelvis-hip', 'Open procedures involving upper two-thirds of femur; NOS', 'femur IM nail ORIF intertrochanteric'],
+        ['01232', 5, 'pelvis-hip', 'Amputation of upper two-thirds of femur', 'AKA above knee amputation'],
+        ['01234', 8, 'pelvis-hip', 'Radical resection of upper two-thirds of femur', 'radical femur resection'],
+        ['01250', 4, 'pelvis-hip', 'All procedures on nerves, muscles, tendons, fascia, and bursae of upper leg', 'thigh mass lipoma biopsy'],
+        ['01260', 3, 'pelvis-hip', 'All procedures involving veins of upper leg, including exploration', 'varicose vein stripping'],
+        ['01270', 8, 'pelvis-hip', 'Procedures involving arteries of upper leg, including bypass graft; NOS', 'fem-pop bypass femoral endarterectomy'],
+        ['01272', 4, 'pelvis-hip', 'Femoral artery ligation', 'femoral ligation'],
+        ['01274', 6, 'pelvis-hip', 'Femoral artery embolectomy', 'femoral embolectomy thrombectomy'],
+
+        // --- KNEE & POPLITEAL AREA (01320–01444) ---
+        ['01320', 4, 'knee', 'All procedures on nerves, muscles, tendons, fascia, and bursae of knee and/or popliteal area', 'Baker cyst quadriceps tendon'],
+        ['01340', 4, 'knee', 'All closed procedures on lower one-third of femur', 'closed distal femur'],
+        ['01360', 5, 'knee', 'All open procedures on lower one-third of femur', 'distal femur ORIF'],
+        ['01380', 3, 'knee', 'All closed procedures on knee joint', 'MUA manipulation under anesthesia knee'],
+        ['01382', 3, 'knee', 'Diagnostic arthroscopic procedures of knee joint', 'diagnostic knee scope'],
+        ['01390', 3, 'knee', 'All closed procedures on upper ends of tibia, fibula, and/or patella', 'closed patella tibia'],
+        ['01392', 4, 'knee', 'All open procedures on upper ends of tibia, fibula, and/or patella', 'tibial plateau ORIF patella'],
+        ['01400', 4, 'knee', 'Open or surgical arthroscopic procedures on knee joint; NOS', 'knee arthroscopy ACL meniscectomy'],
+        ['01402', 7, 'knee', 'Total knee arthroplasty', 'TKA total knee replacement'],
+        ['01404', 5, 'knee', 'Disarticulation at knee', 'knee disarticulation'],
+        ['01420', 3, 'knee', 'All cast applications, removal, or repair involving knee joint', 'knee cast'],
+        ['01430', 3, 'knee', 'Procedures on veins of knee and popliteal area; NOS', 'popliteal vein'],
+        ['01432', 6, 'knee', 'Arteriovenous fistula (knee/popliteal)', 'AV fistula'],
+        ['01440', 8, 'knee', 'Procedures on arteries of knee and popliteal area; NOS', 'popliteal artery bypass'],
+        ['01442', 8, 'knee', 'Popliteal thromboendarterectomy, with or without patch graft', 'popliteal endarterectomy'],
+        ['01444', 8, 'knee', 'Popliteal excision and graft or repair for occlusion or aneurysm', 'popliteal aneurysm'],
+
+        // --- LOWER LEG, ANKLE & FOOT (01462–01522) ---
+        ['01462', 3, 'lower-leg', 'All closed procedures on lower leg, ankle, and foot', 'closed reduction ankle'],
+        ['01464', 3, 'lower-leg', 'Arthroscopic procedures of ankle and/or foot', 'ankle arthroscopy'],
+        ['01470', 3, 'lower-leg', 'Procedures on nerves, muscles, tendons, and fascia of lower leg, ankle, and foot; NOS', 'Achilles tendon repair tarsal tunnel'],
+        ['01472', 5, 'lower-leg', 'Repair of ruptured Achilles tendon, with or without graft', 'Achilles repair'],
+        ['01474', 5, 'lower-leg', 'Gastrocnemius recession (eg, Strayer procedure)', 'Strayer gastrocnemius'],
+        ['01480', 3, 'lower-leg', 'Open procedures on bones of lower leg, ankle, and foot; NOS', 'ankle ORIF bunionectomy BKA toe amputation'],
+        ['01482', 4, 'lower-leg', 'Radical resection (including below knee amputation)', 'BKA below knee amputation'],
+        ['01484', 4, 'lower-leg', 'Osteotomy or osteoplasty of tibia and/or fibula', 'tibial osteotomy'],
+        ['01486', 7, 'lower-leg', 'Total ankle replacement', 'TAA total ankle arthroplasty'],
+        ['01490', 3, 'lower-leg', 'Lower leg cast application, removal, or repair', 'leg cast'],
+        ['01500', 8, 'lower-leg', 'Procedures on arteries of lower leg, including bypass graft; NOS', 'fem-tibial bypass pedal'],
+        ['01502', 6, 'lower-leg', 'Embolectomy, direct or with catheter (lower leg)', 'embolectomy'],
+        ['01520', 3, 'lower-leg', 'Procedures on veins of lower leg; NOS', 'vein ligation'],
+        ['01522', 5, 'lower-leg', 'Venous thrombectomy, direct or with catheter', 'venous thrombectomy'],
+
+        // --- SHOULDER, UPPER ARM, ELBOW, FOREARM, WRIST & HAND (01610–01860) ---
+        ['01610', 5, 'upper-ext', 'All procedures on nerves, muscles, tendons, fascia, and bursae of shoulder and axilla', 'axillary lymph node dissection'],
+        ['01620', 4, 'upper-ext', 'All closed procedures on humeral head and neck, sternoclavicular, AC, and shoulder joint', 'closed reduction shoulder'],
+        ['01622', 4, 'upper-ext', 'Diagnostic arthroscopic procedures of shoulder joint', 'diagnostic shoulder scope'],
+        ['01630', 5, 'upper-ext', 'Open or surgical arthroscopic procedures on humeral head/neck, AC, and shoulder joint; NOS', 'rotator cuff repair RCR Bankart labrum shoulder scope'],
+        ['01634', 9, 'upper-ext', 'Shoulder disarticulation', 'shoulder disarticulation'],
+        ['01636', 15, 'upper-ext', 'Interthoracoscapular (forequarter) amputation', 'forequarter amputation'],
+        ['01638', 10, 'upper-ext', 'Total shoulder replacement', 'TSA reverse total shoulder arthroplasty'],
+        ['01650', 6, 'upper-ext', 'Procedures on arteries of shoulder and axilla; NOS', 'axillary artery'],
+        ['01652', 10, 'upper-ext', 'Axillary-brachial aneurysm', 'axillary aneurysm'],
+        ['01654', 8, 'upper-ext', 'Bypass graft (shoulder/axilla)', 'axillo-femoral bypass'],
+        ['01656', 10, 'upper-ext', 'Axillary-femoral bypass graft', 'ax-fem bypass'],
+        ['01670', 4, 'upper-ext', 'All procedures on veins of shoulder and axilla', 'axillary vein'],
+        ['01680', 3, 'upper-ext', 'Shoulder cast application, removal, or repair; NOS', 'shoulder spica cast'],
+        ['01710', 3, 'upper-ext', 'Procedures on nerves, muscles, tendons, fascia, and bursae of upper arm and elbow; NOS', 'ulnar nerve transposition cubital tunnel biceps tendon'],
+        ['01712', 5, 'upper-ext', 'Tenotomy, elbow to shoulder, open', 'tenotomy'],
+        ['01714', 5, 'upper-ext', 'Tenoplasty, elbow to shoulder', 'tenoplasty'],
+        ['01716', 5, 'upper-ext', 'Tenodesis, rupture of long tendon of biceps', 'biceps tenodesis'],
+        ['01730', 3, 'upper-ext', 'All closed procedures on humerus and elbow', 'closed reduction elbow'],
+        ['01732', 3, 'upper-ext', 'Diagnostic arthroscopic procedures of elbow joint', 'diagnostic elbow scope'],
+        ['01740', 4, 'upper-ext', 'Open or surgical arthroscopic procedures of the elbow; NOS', 'elbow ORIF Tommy John UCL'],
+        ['01742', 5, 'upper-ext', 'Osteotomy of humerus', 'humeral osteotomy'],
+        ['01744', 5, 'upper-ext', 'Repair of nonunion or malunion of humerus', 'humerus nonunion'],
+        ['01756', 6, 'upper-ext', 'Radical procedures (humerus/elbow)', 'radical humerus'],
+        ['01758', 5, 'upper-ext', 'Excision of cyst or tumor of humerus', 'humeral tumor'],
+        ['01760', 7, 'upper-ext', 'Total elbow replacement', 'TEA total elbow arthroplasty'],
+        ['01770', 6, 'upper-ext', 'Procedures on arteries of upper arm and elbow; NOS', 'brachial artery'],
+        ['01772', 6, 'upper-ext', 'Embolectomy (upper arm/elbow)', 'brachial embolectomy'],
+        ['01780', 3, 'upper-ext', 'Procedures on veins of upper arm and elbow; NOS', 'basilic vein transposition'],
+        ['01782', 4, 'upper-ext', 'Phleborrhaphy', 'vein repair'],
+        ['01810', 3, 'upper-ext', 'All procedures on nerves, muscles, tendons, fascia, and bursae of forearm, wrist, and hand', 'carpal tunnel CTR trigger finger Dupuytren ganglion'],
+        ['01820', 3, 'upper-ext', 'All closed procedures on radius, ulna, wrist, or hand bones', 'closed reduction wrist'],
+        ['01829', 3, 'upper-ext', 'Diagnostic arthroscopic procedures on the wrist', 'diagnostic wrist scope'],
+        ['01830', 3, 'upper-ext', 'Open or surgical arthroscopic/endoscopic procedures on distal radius, ulna, wrist, or hand', 'distal radius ORIF wrist arthroscopy CMC'],
+        ['01832', 6, 'upper-ext', 'Total wrist replacement', 'total wrist arthroplasty'],
+        ['01840', 6, 'upper-ext', 'Procedures on arteries of forearm, wrist, and hand; NOS', 'radial ulnar artery'],
+        ['01842', 6, 'upper-ext', 'Embolectomy (forearm/wrist/hand)', 'embolectomy'],
+        ['01844', 6, 'upper-ext', 'Vascular shunt, or shunt revision, any type (eg, dialysis)', 'AV fistula AV graft dialysis access'],
+        ['01850', 3, 'upper-ext', 'Procedures on veins of forearm, wrist, and hand; NOS', 'forearm vein'],
+        ['01852', 4, 'upper-ext', 'Phleborrhaphy (forearm/wrist/hand)', 'vein repair'],
+        ['01860', 3, 'upper-ext', 'Forearm, wrist, or hand cast application, removal, or repair', 'arm cast'],
+
+        // --- RADIOLOGICAL & INTERVENTIONAL PROCEDURES (01916–01942) ---
+        ['01916', 5, 'radiology', 'Diagnostic arteriography/venography', 'angiogram IR'],
+        ['01920', 7, 'radiology', 'Cardiac catheterization including coronary angiography and ventriculography', 'heart cath PCI stent TAVR'],
+        ['01922', 7, 'radiology', 'Non-invasive imaging or radiation therapy', 'MRI CT scan radiation therapy PET'],
+        ['01924', 5, 'radiology', 'Therapeutic interventional radiological procedures involving the arterial system; NOS', 'IR arterial embolization stent'],
+        ['01925', 7, 'radiology', 'Therapeutic IR arterial; carotid or coronary', 'carotid stent'],
+        ['01926', 8, 'radiology', 'Therapeutic IR arterial; intracranial, intracardiac, or aortic', 'neuro IR coiling thrombectomy stroke'],
+        ['01930', 5, 'radiology', 'Therapeutic interventional radiological procedures involving the venous/lymphatic system; NOS', 'IR venous TIPS'],
+        ['01931', 7, 'radiology', 'Therapeutic IR venous; intrahepatic or portal circulation (eg, TIPS)', 'TIPS portal'],
+        ['01932', 6, 'radiology', 'Therapeutic IR venous; intrathoracic or jugular', 'SVC stent'],
+        ['01933', 7, 'radiology', 'Therapeutic IR venous; intracranial', 'intracranial venous'],
+        ['01937', 4, 'radiology', 'Percutaneous image-guided injection, drainage, or aspiration of spine or spinal cord; cervical or thoracic', 'cervical thoracic ESI RFA pain'],
+        ['01938', 4, 'radiology', 'Percutaneous image-guided injection, drainage, or aspiration of spine or spinal cord; lumbar or sacral', 'lumbar ESI facet injection pain'],
+        ['01939', 4, 'radiology', 'Percutaneous image-guided destruction procedure by neurolytic agent on spine/cord; cervical or thoracic', 'cervical thoracic RFA ablation'],
+        ['01940', 4, 'radiology', 'Percutaneous image-guided destruction procedure by neurolytic agent on spine/cord; lumbar or sacral', 'lumbar RFA ablation'],
+        ['01941', 7, 'radiology', 'Percutaneous image-guided neuromodulation or intravertebral procedure; cervical or thoracic', 'SCS spinal cord stimulator kyphoplasty'],
+        ['01942', 7, 'radiology', 'Percutaneous image-guided neuromodulation or intravertebral procedure; lumbar or sacral', 'lumbar SCS kyphoplasty'],
+
+        // --- OBSTETRIC (01958–01969) ---
+        ['01958', 5, 'ob', 'External cephalic version procedure', 'ECV breech version'],
+        ['01960', 5, 'ob', 'Vaginal delivery only', 'SVD vaginal delivery'],
+        ['01961', 7, 'ob', 'Cesarean delivery only', 'C-section CS cesarean'],
+        ['01962', 8, 'ob', 'Urgent hysterectomy following delivery', 'cesarean hysterectomy PPH'],
+        ['01963', 8, 'ob', 'Cesarean hysterectomy without any labor analgesia/anesthesia care', 'C-hyst cesarean hysterectomy'],
+        ['01965', 4, 'ob', 'Incomplete or missed abortion procedures', 'D&E D&C miscarriage'],
+        ['01966', 4, 'ob', 'Induced abortion procedures', 'D&E termination'],
+        ['01967', 5, 'ob', 'Neuraxial labor analgesia/anesthesia for planned vaginal delivery', 'labor epidural CSE'],
+        ['01968', 2, 'ob', 'Cesarean delivery following neuraxial labor analgesia/anesthesia (add-on to 01967)', 'C-section after epidural add-on'],
+        ['01969', 5, 'ob', 'Cesarean hysterectomy following neuraxial labor analgesia/anesthesia (add-on to 01967)', 'C-hyst after epidural add-on'],
+
+        // --- BURNS & OTHER PROCEDURES (01951–01953, 01990–01999) ---
+        ['01951', 3, 'burns-other', 'Second- and third-degree burn excision or debridement; <4% total body surface area', 'burn debridement graft'],
+        ['01952', 5, 'burns-other', 'Second- and third-degree burn excision or debridement; 4% to 9% total body surface area', 'burn excision'],
+        ['01953', 1, 'burns-other', 'Each additional 9% total body surface area or part thereof (add-on to 01952)', 'burn add-on'],
+        ['01990', 7, 'burns-other', 'Physiological support for harvesting of organ(s) from brain-dead patient', 'organ harvest donor P6'],
+        ['01991', 3, 'burns-other', 'Diagnostic or therapeutic nerve blocks and injections (other than 01992); other than prone', 'nerve block'],
+        ['01992', 5, 'burns-other', 'Diagnostic or therapeutic nerve blocks and injections; prone position', 'prone block'],
+        ['01996', 3, 'burns-other', 'Daily hospital management of epidural or subarachnoid continuous drug administration', 'epidural rounding daily management'],
+        ['01999', 0, 'burns-other', 'Unlisted anesthesia procedure(s)', 'unlisted BR']
+      ];
+
+      // =========================================================================
+      // 3. STATE & STORAGE KEYS
+      // =========================================================================
+      const STORAGE_KEYS = {
+        DATASET: 'anesthesia_cpt_dataset_v2',
+        FAVS: 'anesthesia_cpt_favs_v2',
+        NOTES: 'anesthesia_cpt_notes_v2',
+        META: 'anesthesia_cpt_meta_v2',
+        THEME: 'anesthesia_cpt_theme_v2',
+        CF: 'anesthesia_cpt_cf_v2'
+      };
+
+      const state = {
+        dataset: [],
+        favorites: new Set(),
+        customNotes: {}, // { [code]: { desc?: string, note?: string } }
+        verifiedSource: null, // null = built-in, string = uploaded filename
+        searchQuery: '',
+        activeRegion: 'all',
+        sortBy: 'code-asc',
+        expandedCode: null,
+        editingCode: null,
+        cf: 20.50,
+        calcMinutes: 60,
+        calcStartTime: '',
+        calcEndTime: '',
+        calcOvernight: false,
+        calcPhysicalStatus: null,
+        calcQualifiers: new Set()
+      };
+
+      // =========================================================================
+      // 4. DOM REFERENCES
+      // =========================================================================
+      const el = {
+        statusBadge: document.getElementById('status-badge'),
+        statusDot: document.getElementById('status-dot'),
+        statusText: document.getElementById('status-text'),
+        searchInput: document.getElementById('search-input'),
+        btnClearSearch: document.getElementById('btn-clear-search'),
+        sortSelect: document.getElementById('sort-select'),
+        regionPills: document.getElementById('region-pills'),
+        resultsSummary: document.getElementById('results-summary'),
+        resultsList: document.getElementById('results-list'),
+        emptyState: document.getElementById('empty-state'),
+        btnResetFilters: document.getElementById('btn-reset-filters'),
+        btnOpenImport: document.getElementById('btn-open-import'),
+        btnCloseImport: document.getElementById('btn-close-import'),
+        importModalBackdrop: document.getElementById('import-modal-backdrop'),
+        modalDropzone: document.getElementById('modal-dropzone'),
+        fileInput: document.getElementById('file-input'),
+        importStatusMsg: document.getElementById('import-status-msg'),
+        btnQuickref: document.getElementById('btn-quickref'),
+        btnCloseDrawer: document.getElementById('btn-close-drawer'),
+        drawerBackdrop: document.getElementById('drawer-backdrop'),
+        refDrawer: document.getElementById('ref-drawer'),
+        btnExport: document.getElementById('btn-export'),
+        btnTheme: document.getElementById('btn-theme'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toast-text')
+      };
+
+      // =========================================================================
+      // 5. UTILITIES
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastText.textContent = msg;
+        el.toast.classList.remove('hidden');
+        el.toast.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+          el.toast.classList.remove('flex');
+        }, 2400);
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied CPT ${text}`);
+        } catch (e) {
+          showToast('Unable to copy');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatCptCode(raw) {
+        if (raw === null || raw === undefined) return null;
+        let s = String(raw).trim();
+        if (/^\d+\.0+$/.test(s)) s = s.split('.')[0];
+        if (/^\d{3,5}$/.test(s)) {
+          const n = parseInt(s, 10);
+          if (n >= 100 && n <= 1999) return String(n).padStart(5, '0');
+        }
+        return null;
+      }
+
+      function getNumericUnits(val) {
+        return typeof val === 'number' ? val : (parseFloat(val) || 0);
+      }
+
+      function getUnitBadgeClasses(units) {
+        const n = getNumericUnits(units);
+        if (n <= 0) return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
+        if (n <= 5) return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80';
+        if (n <= 10) return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/80';
+        return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800/80';
+      }
+
+      // =========================================================================
+      // 6. INITIALIZATION & PERSISTENCE
+      // =========================================================================
+      function buildDefaultDataset() {
+        return BUILTIN_TUPLES.map(([code, baseUnits, regionId, description, aliases]) => ({
+          code,
+          baseUnits,
+          regionId,
+          description,
+          aliases: aliases || ''
+        }));
+      }
+
+      function saveStateToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.DATASET, JSON.stringify(state.dataset));
+          localStorage.setItem(STORAGE_KEYS.FAVS, JSON.stringify([...state.favorites]));
+          localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(state.customNotes));
+          localStorage.setItem(STORAGE_KEYS.META, JSON.stringify({ verifiedSource: state.verifiedSource }));
+          localStorage.setItem(STORAGE_KEYS.CF, String(state.cf));
+        } catch (e) {}
+      }
+
+      function loadInitialState() {
+        // 1. Check baked-in state (from Export Offline HTML)
+        try {
+          const bakedEl = document.getElementById('baked-state');
+          if (bakedEl && bakedEl.textContent.trim() && bakedEl.textContent.trim() !== 'null') {
+            const baked = JSON.parse(bakedEl.textContent);
+            if (baked && Array.isArray(baked.dataset) && baked.dataset.length > 0) {
+              state.dataset = baked.dataset;
+              state.favorites = new Set(baked.favorites || []);
+              state.customNotes = baked.customNotes || {};
+              state.verifiedSource = baked.verifiedSource || null;
+              if (baked.cf) state.cf = parseFloat(baked.cf) || 20.50;
+              updateStatusBadge();
+              return;
+            }
+          }
+        } catch (e) {}
+
+        // 2. Check localStorage
+        try {
+          const savedData = localStorage.getItem(STORAGE_KEYS.DATASET);
+          state.dataset = savedData ? JSON.parse(savedData) : buildDefaultDataset();
+          if (!Array.isArray(state.dataset) || state.dataset.length === 0) {
+            state.dataset = buildDefaultDataset();
+          }
+          const savedFavs = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVS) || '[]');
+          state.favorites = new Set(Array.isArray(savedFavs) ? savedFavs : []);
+          state.customNotes = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTES) || '{}');
+          const meta = JSON.parse(localStorage.getItem(STORAGE_KEYS.META) || '{}');
+          state.verifiedSource = meta.verifiedSource || null;
+          const savedCf = parseFloat(localStorage.getItem(STORAGE_KEYS.CF));
+          if (!isNaN(savedCf) && savedCf > 0) state.cf = savedCf;
+        } catch (e) {
+          state.dataset = buildDefaultDataset();
+        }
+
+        updateStatusBadge();
+      }
+
+      function updateStatusBadge() {
+        if (state.verifiedSource) {
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70';
+          el.statusDot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-500';
+          el.statusText.textContent = `Verified from CMS file (${state.dataset.length} codes)`;
+        } else {
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70';
+          el.statusDot.className = 'h-1.5 w-1.5 rounded-full bg-indigo-500';
+          el.statusText.textContent = `Built-in CMS CY2022–2027 (${state.dataset.length} codes)`;
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING: REGION PILLS & CLINICAL LIST WITH INLINE CALCULATOR/EDITOR
+      // =========================================================================
+      function renderRegionPills() {
+        const frag = document.createDocumentFragment();
+        for (const r of REGIONS) {
+          const isActive = state.activeRegion === r.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+            : 'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition cursor-pointer';
+
+          btn.textContent = r.id === 'favorites' && state.favorites.size > 0
+            ? `${r.label} (${state.favorites.size})`
+            : r.label;
+
+          btn.addEventListener('click', () => {
+            state.activeRegion = r.id;
+            renderRegionPills();
+            renderResults();
+          });
+          frag.appendChild(btn);
+        }
+        el.regionPills.innerHTML = '';
+        el.regionPills.appendChild(frag);
+      }
+
+      function getFilteredResults() {
+        const terms = state.searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+        const list = state.dataset.filter(item => {
+          if (state.activeRegion === 'favorites') {
+            if (!state.favorites.has(item.code)) return false;
+          } else if (state.activeRegion !== 'all') {
+            if (item.regionId !== state.activeRegion) return false;
+          }
+
+          if (terms.length > 0) {
+            const custom = state.customNotes[item.code] || {};
+            const desc = custom.desc || item.description;
+            const note = custom.note || '';
+            const regionLabel = REGION_MAP[item.regionId] || '';
+            const strippedCode = item.code.replace(/^0+/, '');
+            const haystack = `${item.code} ${strippedCode} ${desc} ${item.aliases} ${note} ${regionLabel} ${item.baseUnits} units`.toLowerCase();
+            for (const t of terms) {
+              if (!haystack.includes(t)) return false;
+            }
+          }
+          return true;
+        });
+
+        if (state.sortBy === 'code-asc') {
+          list.sort((a, b) => a.code.localeCompare(b.code));
+        } else if (state.sortBy === 'units-desc') {
+          list.sort((a, b) => getNumericUnits(b.baseUnits) - getNumericUnits(a.baseUnits) || a.code.localeCompare(b.code));
+        } else if (state.sortBy === 'units-asc') {
+          list.sort((a, b) => getNumericUnits(a.baseUnits) - getNumericUnits(b.baseUnits) || a.code.localeCompare(b.code));
+        } else if (state.sortBy === 'region') {
+          list.sort((a, b) => (REGION_MAP[a.regionId] || '').localeCompare(REGION_MAP[b.regionId] || '') || a.code.localeCompare(b.code));
+        }
+
+        return list;
+      }
+
+      function renderResults() {
+        const filtered = getFilteredResults();
+        el.resultsSummary.textContent = `Showing ${filtered.length} of ${state.dataset.length} codes`;
+
+        if (filtered.length === 0) {
+          el.resultsList.innerHTML = '';
+          el.emptyState.classList.remove('hidden');
+          return;
+        }
+        el.emptyState.classList.add('hidden');
+
+        const frag = document.createDocumentFragment();
+        for (const item of filtered) {
+          const isFav = state.favorites.has(item.code);
+          const isExpanded = state.expandedCode === item.code;
+          const isEditing = state.editingCode === item.code;
+          const custom = state.customNotes[item.code] || {};
+          const displayDesc = custom.desc || item.description;
+          const personalNote = custom.note || '';
+          const badgeClass = getUnitBadgeClasses(item.baseUnits);
+
+          const wrapper = document.createElement('div');
+          wrapper.className = `rounded-xl border transition ${
+            isExpanded
+              ? 'border-indigo-400 dark:border-indigo-500 bg-white dark:bg-slate-900 shadow-md ring-1 ring-indigo-500/20'
+              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-700'
+          }`;
+
+          // Main Row
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 sm:gap-4 px-3.5 sm:px-4 py-3 cursor-pointer';
+          row.innerHTML = `
+            <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <button type="button" class="btn-fav shrink-0 mt-0.5 sm:mt-0 p-1 rounded-lg text-slate-300 dark:text-slate-600 hover:text-amber-400 transition cursor-pointer" aria-label="Favorite">
+                <svg class="h-5 w-5 ${isFav ? 'text-amber-400 fill-amber-400' : 'fill-none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                </svg>
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" class="btn-copy-code font-mono text-sm sm:text-base font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-indigo-100 dark:hover:bg-indigo-900/60 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer" title="Click to copy CPT code">
+                    ${escapeHtml(item.code)}
+                  </button>
+                  <span class="rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    ${escapeHtml(REGION_MAP[item.regionId] || 'Other')}
+                  </span>
+                  ${personalNote ? `<span class="rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">Note: ${escapeHtml(personalNote)}</span>` : ''}
+                </div>
+                <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug">
+                  ${escapeHtml(displayDesc)}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="btn-edit-note p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" title="Edit description / add personal note">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <div class="flex flex-col items-center justify-center min-w-[60px] sm:min-w-[68px] rounded-xl border px-2.5 py-1.5 ${badgeClass}">
+                <span class="font-mono text-lg sm:text-xl font-bold leading-none">${escapeHtml(item.baseUnits)}</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider opacity-75 mt-0.5">units</span>
+              </div>
+            </div>
+          `;
+
+          // Row Event Listeners
+          row.querySelector('.btn-fav').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.favorites.has(item.code)) state.favorites.delete(item.code);
+            else state.favorites.add(item.code);
+            saveStateToStorage();
+            renderRegionPills();
+            renderResults();
+          });
+
+          row.querySelector('.btn-copy-code').addEventListener('click', (e) => {
+            e.stopPropagation();
+            copyToClipboard(item.code);
+          });
+
+          row.querySelector('.btn-edit-note').addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.editingCode = state.editingCode === item.code ? null : item.code;
+            state.expandedCode = null;
+            renderResults();
+          });
+
+          row.addEventListener('click', () => {
+            state.expandedCode = state.expandedCode === item.code ? null : item.code;
+            state.editingCode = null;
+            renderResults();
+          });
+
+          wrapper.appendChild(row);
+
+          // Inline Editor Panel
+          if (isEditing) {
+            const editor = document.createElement('div');
+            editor.className = 'border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 px-4 py-3.5 rounded-b-xl space-y-3';
+            editor.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Procedure Description</label>
+                  <input type="text" class="edit-desc-input w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" value="${escapeHtml(displayDesc)}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Personal Shorthand / Hospital Note</label>
+                  <input type="text" class="edit-note-input w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" placeholder="e.g., Dr. Smith standard, nerve block" value="${escapeHtml(personalNote)}" />
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" class="btn-cancel-edit rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+                <button type="button" class="btn-save-edit rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer">Save Note</button>
+              </div>
+            `;
+            editor.querySelector('.btn-cancel-edit').addEventListener('click', () => {
+              state.editingCode = null;
+              renderResults();
+            });
+            editor.querySelector('.btn-save-edit').addEventListener('click', () => {
+              const newDesc = editor.querySelector('.edit-desc-input').value.trim();
+              const newNote = editor.querySelector('.edit-note-input').value.trim();
+              state.customNotes[item.code] = {
+                desc: newDesc && newDesc !== item.description ? newDesc : undefined,
+                note: newNote || undefined
+              };
+              if (!state.customNotes[item.code].desc && !state.customNotes[item.code].note) {
+                delete state.customNotes[item.code];
+              }
+              state.editingCode = null;
+              saveStateToStorage();
+              renderResults();
+              showToast(`Saved note for CPT ${item.code}`);
+            });
+            wrapper.appendChild(editor);
+          }
+
+          // Inline Unit & Payment Calculator
+          if (isExpanded) {
+            const calc = document.createElement('div');
+            calc.className = 'border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50 px-4 py-4 rounded-b-xl';
+            calc.innerHTML = buildInlineCalcHtml(item);
+            wireInlineCalcEvents(calc, item);
+            wrapper.appendChild(calc);
+          }
+
+          frag.appendChild(wrapper);
+        }
+
+        el.resultsList.innerHTML = '';
+        el.resultsList.appendChild(frag);
+      }
+
+      // =========================================================================
+      // 8. INLINE UNIT & PAYMENT CALCULATOR
+      // =========================================================================
+      const QUALIFIERS = [
+        { code: '99100', label: '+99100 Age (<1/>70)', units: 1 },
+        { code: '99116', label: '+99116 Hypothermia', units: 5 },
+        { code: '99135', label: '+99135 Hypotension', units: 5 },
+        { code: '99140', label: '+99140 Emergency', units: 2 }
+      ];
+
+      const PHYSICAL_STATUS = [
+        { code: 'P3', label: 'P3', units: 1 },
+        { code: 'P4', label: 'P4', units: 2 },
+        { code: 'P5', label: 'P5', units: 3 }
+      ];
+
+      /**
+       * Parses flexible manual 24-hour time strings:
+       * Supports "HH:MM" (e.g., "07:30", "14:45"), "H:MM" ("7:30"),
+       * and military 3- or 4-digit format without colons ("0730", "1445", "730").
+       */
+      function parseFlexibleTime(raw) {
+        const s = String(raw ?? '').trim();
+        if (!s) return null;
+
+        let h = -1;
+        let m = -1;
+
+        const colonMatch = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (colonMatch) {
+          h = parseInt(colonMatch[1], 10);
+          m = parseInt(colonMatch[2], 10);
+        } else if (/^\d{3,4}$/.test(s)) {
+          const padded = s.padStart(4, '0');
+          h = parseInt(padded.slice(0, 2), 10);
+          m = parseInt(padded.slice(2, 4), 10);
+        } else {
+          return null;
+        }
+
+        if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+        return {
+          totalMins: h * 60 + m,
+          formatted: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+        };
+      }
+
+      /**
+       * Computes elapsed minutes between Start and End times,
+       * automatically handling overnight / past-midnight cases.
+       */
+      function calculateClockDuration(startRaw, endRaw) {
+        const start = parseFlexibleTime(startRaw);
+        const end = parseFlexibleTime(endRaw);
+        if (!start || !end) return null;
+
+        let diff = end.totalMins - start.totalMins;
+        let overnight = false;
+        if (diff < 0) {
+          diff += 24 * 60;
+          overnight = true;
+        }
+        return { minutes: diff, overnight, startFormatted: start.formatted, endFormatted: end.formatted };
+      }
+
+      function computeTotals(baseUnits) {
+        const base = getNumericUnits(baseUnits);
+        const mins = Math.max(0, Number(state.calcMinutes) || 0);
+        const timeUnits = Math.round((mins / 15) * 10) / 10;
+
+        let qualUnits = 0;
+        for (const q of QUALIFIERS) {
+          if (state.calcQualifiers.has(q.code)) qualUnits += q.units;
+        }
+
+        const psObj = PHYSICAL_STATUS.find(p => p.code === state.calcPhysicalStatus);
+        const psUnits = psObj ? psObj.units : 0;
+
+        const totalUnits = Math.round((base + timeUnits + qualUnits + psUnits) * 10) / 10;
+        const estPay = totalUnits * Math.max(0, Number(state.cf) || 0);
+        return { base, mins, timeUnits, qualUnits, psUnits, totalUnits, estPay };
+      }
+
+      function buildInlineCalcHtml(item) {
+        const { base, mins, timeUnits, qualUnits, psUnits, totalUnits, estPay } = computeTotals(item.baseUnits);
+
+        const qualButtons = QUALIFIERS.map(q => {
+          const active = state.calcQualifiers.has(q.code);
+          return `<button type="button" data-q="${q.code}" class="q-toggle rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+            active
+              ? 'bg-indigo-600 border-indigo-600 text-white'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+          }">${q.label} (+${q.units})</button>`;
+        }).join('');
+
+        const psButtons = PHYSICAL_STATUS.map(p => {
+          const active = state.calcPhysicalStatus === p.code;
+          return `<button type="button" data-ps="${p.code}" class="ps-toggle rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+            active
+              ? 'bg-amber-600 border-amber-600 text-white'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-400'
+          }">${p.label} (+${p.units})</button>`;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-7 space-y-3.5">
+              <!-- Manual Minutes & Start/End Clock Entry -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <!-- Direct Manual Minutes -->
+                <div class="sm:col-span-5">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Manual Minutes
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputmode="numeric"
+                    value="${mins}"
+                    placeholder="e.g. 87"
+                    class="calc-mins w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-base font-bold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                  />
+                  <div class="flex flex-wrap gap-1 mt-1.5">
+                    <button type="button" data-adj="-15" class="adj-m rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer">-15</button>
+                    <button type="button" data-adj="15" class="adj-m rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer">+15</button>
+                    <button type="button" data-adj="30" class="adj-m rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer">+30</button>
+                    <button type="button" data-adj="60" class="adj-m rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer">+60</button>
+                    <button type="button" class="clear-m rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-red-600 hover:border-red-300 cursor-pointer">Clear</button>
+                  </div>
+                </div>
+
+                <!-- Start & End 24h Clock Time -->
+                <div class="sm:col-span-7">
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Start / End Time (24h)
+                    </label>
+                    <span class="calc-overnight-badge ${state.calcOvernight ? 'inline-flex' : 'hidden'} items-center rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                      +1d overnight
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      value="${escapeHtml(state.calcStartTime)}"
+                      placeholder="07:30 or 0730"
+                      class="calc-start w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 font-mono text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                    />
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      value="${escapeHtml(state.calcEndTime)}"
+                      placeholder="09:15 or 0915"
+                      class="calc-end w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 font-mono text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                    />
+                  </div>
+                  <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                    Type <span class="font-mono">HH:MM</span> or 4-digit military (e.g. <span class="font-mono">1445</span>)
+                  </p>
+                </div>
+              </div>
+
+              <!-- Qualifying Circumstances -->
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Qualifying Circumstances</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${qualButtons}
+                </div>
+              </div>
+
+              <!-- Optional ASA Physical Status -->
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <div class="flex items-center gap-1.5">
+                  ${psButtons}
+                </div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Medicare pays $0 for P-modifiers; many commercial payers allow them.
+                </span>
+              </div>
+            </div>
+
+            <!-- Real-time Readout & Conversion Factor -->
+            <div class="lg:col-span-5 rounded-xl bg-slate-900 dark:bg-slate-900 border border-slate-800 text-white p-4 space-y-2.5">
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-slate-300">
+                  <span>Base Units</span>
+                  <span class="font-mono font-semibold text-white">${base.toFixed(1)}</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Time Units</span>
+                  <span class="font-mono font-semibold text-white calc-out-time">${mins} min ÷ 15 = ${timeUnits.toFixed(1)}</span>
+                </div>
+                <div class="flex justify-between text-slate-300 calc-out-qual-row ${qualUnits ? '' : 'hidden'}">
+                  <span>Qualifying Circumstances</span>
+                  <span class="font-mono font-semibold text-indigo-300 calc-out-qual">+${qualUnits}</span>
+                </div>
+                <div class="flex justify-between text-slate-300 calc-out-ps-row ${psUnits ? '' : 'hidden'}">
+                  <span>ASA Physical Status (<span class="calc-out-ps-code">${state.calcPhysicalStatus || ''}</span>)</span>
+                  <span class="font-mono font-semibold text-amber-300 calc-out-ps">+${psUnits}</span>
+                </div>
+              </div>
+
+              <div class="flex justify-between items-baseline pt-2 border-t border-slate-800">
+                <span class="text-xs font-semibold text-indigo-300">Total Units</span>
+                <span class="font-mono text-2xl font-bold text-indigo-400 calc-out-total">${totalUnits.toFixed(1)}</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <label class="text-[11px] text-slate-400 shrink-0">Conv. Factor ($/u)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="${state.cf.toFixed(2)}"
+                  class="calc-cf w-24 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-right font-mono text-xs font-semibold text-white focus:border-indigo-400 focus:outline-none"
+                />
+              </div>
+
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400">Est. Allowed Amount</span>
+                <span class="font-mono text-lg font-bold text-emerald-400 calc-out-pay">$${estPay.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function wireInlineCalcEvents(container, item) {
+        const minsInput = container.querySelector('.calc-mins');
+        const startInput = container.querySelector('.calc-start');
+        const endInput = container.querySelector('.calc-end');
+        const overnightBadge = container.querySelector('.calc-overnight-badge');
+        const cfInput = container.querySelector('.calc-cf');
+
+        const updateDisplay = () => {
+          const { mins, timeUnits, qualUnits, psUnits, totalUnits, estPay } = computeTotals(item.baseUnits);
+          container.querySelector('.calc-out-time').textContent = `${mins} min ÷ 15 = ${timeUnits.toFixed(1)}`;
+
+          const qualRow = container.querySelector('.calc-out-qual-row');
+          qualRow.classList.toggle('hidden', qualUnits === 0);
+          container.querySelector('.calc-out-qual').textContent = `+${qualUnits}`;
+
+          const psRow = container.querySelector('.calc-out-ps-row');
+          psRow.classList.toggle('hidden', psUnits === 0);
+          container.querySelector('.calc-out-ps-code').textContent = state.calcPhysicalStatus || '';
+          container.querySelector('.calc-out-ps').textContent = `+${psUnits}`;
+
+          container.querySelector('.calc-out-total').textContent = totalUnits.toFixed(1);
+          container.querySelector('.calc-out-pay').textContent = `$${estPay.toFixed(2)}`;
+        };
+
+        const clearClockTimes = () => {
+          state.calcStartTime = '';
+          state.calcEndTime = '';
+          state.calcOvernight = false;
+          startInput.value = '';
+          endInput.value = '';
+          overnightBadge.classList.add('hidden');
+          overnightBadge.classList.remove('inline-flex');
+        };
+
+        const syncFromClock = () => {
+          state.calcStartTime = startInput.value;
+          state.calcEndTime = endInput.value;
+          const res = calculateClockDuration(state.calcStartTime, state.calcEndTime);
+          if (res) {
+            state.calcMinutes = res.minutes;
+            state.calcOvernight = res.overnight;
+            minsInput.value = res.minutes;
+            overnightBadge.classList.toggle('hidden', !res.overnight);
+            overnightBadge.classList.toggle('inline-flex', res.overnight);
+            updateDisplay();
+          } else {
+            state.calcOvernight = false;
+            overnightBadge.classList.add('hidden');
+            overnightBadge.classList.remove('inline-flex');
+          }
+        };
+
+        // Direct manual minutes entry clears Start/End cleanly
+        minsInput.addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          state.calcMinutes = isNaN(val) || val < 0 ? 0 : val;
+          clearClockTimes();
+          updateDisplay();
+        });
+
+        // Quick-adjust buttons (-15, +15, +30, +60)
+        container.querySelectorAll('.adj-m').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const delta = parseInt(btn.dataset.adj, 10);
+            state.calcMinutes = Math.max(0, (Number(state.calcMinutes) || 0) + delta);
+            minsInput.value = state.calcMinutes;
+            clearClockTimes();
+            updateDisplay();
+          });
+        });
+
+        // Clear minutes button
+        container.querySelector('.clear-m').addEventListener('click', () => {
+          state.calcMinutes = 0;
+          minsInput.value = 0;
+          clearClockTimes();
+          updateDisplay();
+        });
+
+        // Start & End clock time live sync + auto-format on blur
+        startInput.addEventListener('input', syncFromClock);
+        endInput.addEventListener('input', syncFromClock);
+
+        startInput.addEventListener('blur', () => {
+          const parsed = parseFlexibleTime(startInput.value);
+          if (parsed) {
+            startInput.value = parsed.formatted;
+            state.calcStartTime = parsed.formatted;
+            syncFromClock();
+          }
+        });
+
+        endInput.addEventListener('blur', () => {
+          const parsed = parseFlexibleTime(endInput.value);
+          if (parsed) {
+            endInput.value = parsed.formatted;
+            state.calcEndTime = parsed.formatted;
+            syncFromClock();
+          }
+        });
+
+        // Conversion factor
+        cfInput.addEventListener('input', (e) => {
+          state.cf = parseFloat(e.target.value) || 0;
+          saveStateToStorage();
+          updateDisplay();
+        });
+
+        // Qualifying Circumstances toggles
+        container.querySelectorAll('.q-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const q = btn.dataset.q;
+            if (state.calcQualifiers.has(q)) {
+              state.calcQualifiers.delete(q);
+              btn.className = 'q-toggle rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400';
+            } else {
+              state.calcQualifiers.add(q);
+              btn.className = 'q-toggle rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer bg-indigo-600 border-indigo-600 text-white';
+            }
+            updateDisplay();
+          });
+        });
+
+        // ASA Physical Status toggles (single-select, click again to deselect)
+        container.querySelectorAll('.ps-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ps = btn.dataset.ps;
+            state.calcPhysicalStatus = state.calcPhysicalStatus === ps ? null : ps;
+            container.querySelectorAll('.ps-toggle').forEach(b => {
+              const active = b.dataset.ps === state.calcPhysicalStatus;
+              b.className = `ps-toggle rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                active
+                  ? 'bg-amber-600 border-amber-600 text-white'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-400'
+              }`;
+            });
+            updateDisplay();
+          });
+        });
+      }
+
+      // =========================================================================
+      // 9. SMART CMS FILE IMPORT & MERGE
+      // =========================================================================
+      function showImportStatus(msg, isError = false) {
+        el.importStatusMsg.textContent = msg;
+        el.importStatusMsg.className = `rounded-xl p-3 text-xs font-medium ${
+          isError
+            ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800'
+            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+        }`;
+        el.importStatusMsg.classList.remove('hidden');
+      }
+
+      async function handleCmsFile(file) {
+        if (!file) return;
+        const name = file.name.toLowerCase();
+        try {
+          let rows = [];
+          if (name.endsWith('.zip')) {
+            if (typeof JSZip === 'undefined' || typeof XLSX === 'undefined') {
+              showImportStatus('JSZip/SheetJS CDN libraries are required to read .zip/.xlsx files. You can also upload a plain .csv or .txt file.', true);
+              return;
+            }
+            const zip = await JSZip.loadAsync(file);
+            const entry = Object.values(zip.files).find(f => !f.dir && /\.(xlsx|xls|csv|txt)$/i.test(f.name) && !f.name.startsWith('__MACOSX'));
+            if (!entry) {
+              showImportStatus('No spreadsheet or text file found inside the ZIP archive.', true);
+              return;
+            }
+            if (/\.(csv|txt)$/i.test(entry.name)) {
+              const text = await entry.async('string');
+              rows = parsePlainTextRows(text);
+            } else {
+              const buf = await entry.async('arraybuffer');
+              const wb = XLSX.read(buf, { type: 'array' });
+              rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+            }
+          } else if (/\.(xlsx|xls)$/i.test(name)) {
+            if (typeof XLSX === 'undefined') {
+              showImportStatus('SheetJS CDN library not loaded. Please try a .csv or .txt file.', true);
+              return;
+            }
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+          } else if (/\.(csv|txt)$/i.test(name)) {
+            const text = await file.text();
+            rows = parsePlainTextRows(text);
+          } else {
+            showImportStatus('Unsupported file format. Please select .zip, .xlsx, .xls, .csv, or .txt.', true);
+            return;
+          }
+
+          const { updatedCount, addedCount, descUpdated } = mergeCmsRows(rows);
+          if (updatedCount === 0 && addedCount === 0) {
+            showImportStatus('No anesthesia CPT codes (00100–01999) were detected in this file.', true);
+            return;
+          }
+
+          state.verifiedSource = file.name;
+          saveStateToStorage();
+          updateStatusBadge();
+          renderRegionPills();
+          renderResults();
+
+          const msg = descUpdated > 0
+            ? `Verified ${updatedCount} codes, overlaid ${descUpdated} descriptions, added ${addedCount} new codes.`
+            : `Verified & updated base units for ${updatedCount} codes (${addedCount} new codes added). All built-in procedure descriptions preserved!`;
+          showImportStatus(msg, false);
+          showToast('CMS file merged successfully');
+        } catch (err) {
+          console.error(err);
+          showImportStatus('Error parsing file. Please verify it is a valid CMS file.', true);
+        } finally {
+          el.fileInput.value = '';
+        }
+      }
+
+      function parsePlainTextRows(text) {
+        return text
+          .split(/\r?\n/)
+          .map(line => line.trim())
+          .filter(Boolean)
+          .map(line => (line.includes(',') ? line.split(',') : line.split(/\t|\s{2,}/)));
+      }
+
+      function mergeCmsRows(rows) {
+        const byCode = new Map(state.dataset.map(item => [item.code, item]));
+        let updatedCount = 0;
+        let addedCount = 0;
+        let descUpdated = 0;
+
+        // Detect optional PPRRVU description column
+        let descCol = -1;
+        for (let r = 0; r < Math.min(rows.length, 15); r++) {
+          const lower = rows[r].map(c => String(c).toLowerCase().trim());
+          const dIdx = lower.findIndex(c => c.includes('description') || c === 'desc');
+          if (dIdx !== -1) {
+            descCol = dIdx;
+            break;
+          }
+        }
+
+        for (const row of rows) {
+          if (!Array.isArray(row) || row.length < 2) continue;
+          let code = null;
+          let codeIdx = -1;
+          for (let c = 0; c < Math.min(row.length, 3); c++) {
+            const candidate = formatCptCode(row[c]);
+            if (candidate) {
+              code = candidate;
+              codeIdx = c;
+              break;
+            }
+          }
+          if (!code) continue;
+
+          // Find base unit value (numeric or BR/IC)
+          let baseUnit = null;
+          for (let c = row.length - 1; c > codeIdx; c--) {
+            const val = String(row[c] ?? '').trim();
+            if (val !== '' && (!isNaN(Number(val)) || /^(br|ic)$/i.test(val))) {
+              baseUnit = isNaN(Number(val)) ? val.toUpperCase() : parseFloat(val);
+              break;
+            }
+          }
+
+          const fileDesc = descCol !== -1 && row[descCol] ? String(row[descCol]).trim() : '';
+
+          if (byCode.has(code)) {
+            const existing = byCode.get(code);
+            if (baseUnit !== null) {
+              existing.baseUnits = baseUnit;
+              updatedCount++;
+            }
+            if (fileDesc && fileDesc.length > 3) {
+              existing.description = fileDesc;
+              descUpdated++;
+            }
+          } else if (baseUnit !== null) {
+            const newItem = {
+              code,
+              baseUnits: baseUnit,
+              regionId: inferRegionFromCode(code),
+              description: fileDesc || `Anesthesia procedure CPT ${code}`,
+              aliases: ''
+            };
+            byCode.set(code, newItem);
+            state.dataset.push(newItem);
+            addedCount++;
+          }
+        }
+
+        state.dataset.sort((a, b) => a.code.localeCompare(b.code));
+        return { updatedCount, addedCount, descUpdated };
+      }
+
+      // =========================================================================
+      // 10. EXPORT SELF-CONTAINED OFFLINE HTML
+      // =========================================================================
+      function exportOfflineHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        const bakedEl = clone.querySelector('#baked-state');
+        if (bakedEl) {
+          const payload = {
+            dataset: state.dataset,
+            favorites: [...state.favorites],
+            customNotes: state.customNotes,
+            verifiedSource: state.verifiedSource,
+            cf: state.cf
+          };
+          bakedEl.textContent = JSON.stringify(payload).replace(/<\/script>/gi, '<\\/script>');
+        }
+        const cloneList = clone.querySelector('#results-list');
+        if (cloneList) cloneList.innerHTML = '';
+
+        const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'anesthesia-cpt-base-units-offline.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported standalone offline HTML');
+      }
+
+      // =========================================================================
+      // 11. DRAWER, MODAL, THEME & KEYBOARD EVENTS
+      // =========================================================================
+      function openDrawer() {
+        el.drawerBackdrop.classList.remove('hidden');
+        el.refDrawer.classList.remove('hidden');
+        el.refDrawer.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => {
+          el.refDrawer.classList.remove('drawer-enter');
+          el.refDrawer.classList.add('drawer-open');
+        });
+      }
+
+      function closeDrawer() {
+        el.refDrawer.classList.remove('drawer-open');
+        el.refDrawer.classList.add('drawer-enter');
+        el.refDrawer.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+          el.refDrawer.classList.add('hidden');
+          el.drawerBackdrop.classList.add('hidden');
+        }, 200);
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+        if (saved === 'dark') document.documentElement.classList.add('dark');
+        else document.documentElement.classList.remove('dark');
+      }
+
+      el.btnTheme.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+
+      el.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        el.btnClearSearch.classList.toggle('hidden', state.searchQuery.length === 0);
+        renderResults();
+      });
+
+      el.btnClearSearch.addEventListener('click', () => {
+        state.searchQuery = '';
+        el.searchInput.value = '';
+        el.btnClearSearch.classList.add('hidden');
+        el.searchInput.focus();
+        renderResults();
+      });
+
+      el.sortSelect.addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderResults();
+      });
+
+      el.btnResetFilters.addEventListener('click', () => {
+        state.searchQuery = '';
+        state.activeRegion = 'all';
+        el.searchInput.value = '';
+        el.btnClearSearch.classList.add('hidden');
+        renderRegionPills();
+        renderResults();
+      });
+
+      // Import Modal
+      el.btnOpenImport.addEventListener('click', () => {
+        el.importStatusMsg.classList.add('hidden');
+        el.importModalBackdrop.classList.remove('hidden');
+        el.importModalBackdrop.classList.add('flex');
+      });
+      el.btnCloseImport.addEventListener('click', () => {
+        el.importModalBackdrop.classList.add('hidden');
+        el.importModalBackdrop.classList.remove('flex');
+      });
+      el.importModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.importModalBackdrop) {
+          el.importModalBackdrop.classList.add('hidden');
+          el.importModalBackdrop.classList.remove('flex');
+        }
+      });
+      el.modalDropzone.addEventListener('click', () => el.fileInput.click());
+      el.modalDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.modalDropzone.classList.add('border-indigo-500');
+      });
+      el.modalDropzone.addEventListener('dragleave', () => el.modalDropzone.classList.remove('border-indigo-500'));
+      el.modalDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.modalDropzone.classList.remove('border-indigo-500');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleCmsFile(e.dataTransfer.files[0]);
+      });
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleCmsFile(e.target.files[0]);
+      });
+
+      // Drawer & Export
+      el.btnQuickref.addEventListener('click', openDrawer);
+      el.btnCloseDrawer.addEventListener('click', closeDrawer);
+      el.drawerBackdrop.addEventListener('click', closeDrawer);
+      el.btnExport.addEventListener('click', exportOfflineHtml);
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          el.searchInput.focus();
+        } else if (e.key === 'Escape') {
+          if (!el.refDrawer.classList.contains('hidden')) closeDrawer();
+          else if (!el.importModalBackdrop.classList.contains('hidden')) {
+            el.importModalBackdrop.classList.add('hidden');
+            el.importModalBackdrop.classList.remove('flex');
+          } else if (state.searchQuery) {
+            state.searchQuery = '';
+            el.searchInput.value = '';
+            el.btnClearSearch.classList.add('hidden');
+            renderResults();
+          }
+        }
+      });
+
+      // Bootstrap
+      initTheme();
+      loadInitialState();
+      renderRegionPills();
+      renderResults();
+    })();
+  </script>
+</body>
+</html>
